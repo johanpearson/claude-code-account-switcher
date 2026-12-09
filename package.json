@@ -2,7 +2,7 @@
   "name": "claude-code-account-switcher",
   "displayName": "Account Switcher for Claude Code",
   "description": "Unofficial. Use several Claude Code accounts in VS Code, such as a personal Pro and a work Team seat. Pick the account per window or per folder, and see session and weekly usage for all of them.",
-  "version": "0.5.2",
+  "version": "1.0.0",
   "publisher": "johanpearson",
   "license": "MIT",
   "icon": "media/icon.png",
