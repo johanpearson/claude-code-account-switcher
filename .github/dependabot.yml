@@ -1,0 +1,34 @@
+# Keeps dependencies and GitHub Actions up to date, with one pull request per
+# ecosystem per week. All npm packages here are build tools: none of them
+# ship inside the extension. Commit prefixes keep these updates out of the
+# release notes (see release-please-config.json).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # Must match engines.vscode in package.json; raise both together.
+      - dependency-name: "@types/vscode"
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # The extension runs on the Node version bundled with VS Code.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
