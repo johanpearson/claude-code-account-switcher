@@ -1,0 +1,15 @@
+src/**
+out/test/**
+test/**
+scripts/**
+docs/**
+node_modules/**
+.github/**
+.vscode/**
+**/*.map
+tsconfig.json
+.gitignore
+.release-please-manifest.json
+release-please-config.json
+CONTRIBUTING.md
+SECURITY.md

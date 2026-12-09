@@ -1,0 +1,255 @@
+{
+  "name": "claude-code-account-switcher",
+  "displayName": "Account Switcher for Claude Code",
+  "description": "Unofficial. Use several Claude Code accounts in VS Code, such as a personal Pro and a work Team seat. Pick the account per window or per folder, and see session and weekly usage for all of them.",
+  "version": "0.5.2",
+  "publisher": "johanpearson",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1e1b2e",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/johanpearson/claude-code-account-switcher.git"
+  },
+  "bugs": {
+    "url": "https://github.com/johanpearson/claude-code-account-switcher/issues"
+  },
+  "homepage": "https://github.com/johanpearson/claude-code-account-switcher#readme",
+  "engines": {
+    "vscode": "^1.94.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "claude code",
+    "anthropic",
+    "accounts",
+    "switch account",
+    "multiple accounts",
+    "usage",
+    "rate limit",
+    "quota"
+  ],
+  "activationEvents": [
+    "*"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "claudeAccounts",
+          "title": "Claude Accounts",
+          "icon": "media/accounts.svg"
+        }
+      ]
+    },
+    "views": {
+      "claudeAccounts": [
+        {
+          "type": "webview",
+          "id": "claudeAccounts.view",
+          "name": "Accounts"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "claudeAccounts.switch",
+        "title": "Switch Account for This Window",
+        "category": "Claude Accounts",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "claudeAccounts.newSessionWith",
+        "title": "New Claude Session with Account...",
+        "category": "Claude Accounts",
+        "icon": "$(add)"
+      },
+      {
+        "command": "claudeAccounts.add",
+        "title": "Add Account",
+        "category": "Claude Accounts",
+        "icon": "$(person-add)"
+      },
+      {
+        "command": "claudeAccounts.signIn",
+        "title": "Sign In to Account...",
+        "category": "Claude Accounts"
+      },
+      {
+        "command": "claudeAccounts.setModel",
+        "title": "Set Default Model for Account...",
+        "category": "Claude Accounts",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "claudeAccounts.edit",
+        "title": "Rename or Recolor Account...",
+        "category": "Claude Accounts"
+      },
+      {
+        "command": "claudeAccounts.remove",
+        "title": "Remove Account...",
+        "category": "Claude Accounts"
+      },
+      {
+        "command": "claudeAccounts.refresh",
+        "title": "Refresh Usage and Activity",
+        "category": "Claude Accounts",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "claudeAccounts.pinToWorkspace",
+        "title": "Pin Current Account to This Workspace",
+        "category": "Claude Accounts",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "claudeAccounts.openFolder",
+        "title": "Open Accounts Folder",
+        "category": "Claude Accounts"
+      },
+      {
+        "command": "claudeAccounts.setFolderAccount",
+        "title": "Set Account for a Folder...",
+        "category": "Claude Accounts",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "claudeAccounts.folderRules",
+        "title": "Folder Rules and Pins...",
+        "category": "Claude Accounts",
+        "icon": "$(folder)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "claudeAccounts.refresh",
+          "when": "view == claudeAccounts.view",
+          "group": "navigation@1"
+        },
+        {
+          "command": "claudeAccounts.add",
+          "when": "view == claudeAccounts.view",
+          "group": "navigation@2"
+        },
+        {
+          "command": "claudeAccounts.pinToWorkspace",
+          "when": "view == claudeAccounts.view",
+          "group": "more@1"
+        },
+        {
+          "command": "claudeAccounts.openFolder",
+          "when": "view == claudeAccounts.view",
+          "group": "more@2"
+        },
+        {
+          "command": "claudeAccounts.folderRules",
+          "when": "view == claudeAccounts.view",
+          "group": "more@0"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Claude Accounts",
+      "properties": {
+        "claudeAccounts.defaultAccount": {
+          "type": "string",
+          "default": "default",
+          "scope": "window",
+          "markdownDescription": "Id of the account a window starts with. Set in a workspace's `.vscode/settings.json` it pins that workspace (or use **Claude Accounts: Pin Current Account to This Workspace**). Order: a window's own choice, a workspace pin, a folder rule (`#claudeAccounts.folderAccounts#`), then this user setting."
+        },
+        "claudeAccounts.refreshIntervalMinutes": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "description": "How often usage is fetched for every account."
+        },
+        "claudeAccounts.warnAtPercent": {
+          "type": "number",
+          "default": 80,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "The status bar turns yellow when the active account's session or weekly usage reaches this percentage."
+        },
+        "claudeAccounts.errorAtPercent": {
+          "type": "number",
+          "default": 95,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "The status bar turns red when the active account's session or weekly usage reaches this percentage."
+        },
+        "claudeAccounts.afterSwitch": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "newSession",
+            "reloadWindow",
+            "nothing"
+          ],
+          "enumDescriptions": [
+            "Ask whether to open a new Claude session or reload the window.",
+            "Open a new Claude session right away.",
+            "Reload the window, so every Claude session in it uses the new account.",
+            "Do nothing; the next new session uses the new account."
+          ],
+          "default": "ask",
+          "description": "What happens after you switch account in a window."
+        },
+        "claudeAccounts.sharedItems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "projects",
+            "agents",
+            "commands",
+            "skills",
+            "settings.json",
+            "CLAUDE.md"
+          ],
+          "markdownDescription": "Items from the default `~/.claude` folder that a new account shares. Folders are linked (junctions), so session history, memory, agents and skills are the same for every account and a session can be resumed with another account. Files are copied once. Credentials are never shared."
+        },
+        "claudeAccounts.claudePath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the claude executable used to sign in and to renew sign-ins. Empty: the one bundled with the Claude Code extension, else `claude` on PATH."
+        },
+        "claudeAccounts.folderAccounts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "scope": "machine",
+          "markdownDescription": "Folder → account id. A workspace in a folder, or in any folder under it, opens with that account; the deepest folder wins. Example: `{ \"C:\\\\Users\\\\me\\\\repos\\\\work\": \"team\", \"C:\\\\Users\\\\me\\\\repos\\\\private\": \"private\" }`. Use **Claude Accounts: Set Account for a Folder** to add one."
+        },
+        "claudeAccounts.notifyNearLimit": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Notify when this window's account reaches `#claudeAccounts.warnAtPercent#` or `#claudeAccounts.errorAtPercent#` of its session or weekly limit, once per limit and reset, and offer the account with the most room."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "test": "npm run compile && node scripts/run-tests.js",
+    "package": "vsce package --allow-star-activation --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "~1.94.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.6.0"
+  }
+}
