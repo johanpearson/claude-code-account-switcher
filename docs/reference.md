@@ -28,7 +28,7 @@ Sessions that are already open keep the account they started with. After a switc
 
 ## Usage, pace and charts
 
-- **Usage** is fetched every 5 minutes, when a window gets focus, and when you click refresh. All windows share the results.
+- **Usage** is fetched every 5 minutes, when a window gets focus, and when you click refresh. All windows share the results. If the usage service answers 429 (busy), automatic fetches for that account wait 1, 2, 4… up to 30 minutes, or as long as the service asks; clicking refresh still tries at once.
 - **Pace** projects usage at reset from the average rate so far in the current window. It appears once 10% of the week, or 25% of the 5-hour window, has passed.
 - **Warnings**: when this window's account reaches 80% or 95% of a limit, you get one notification per limit and reset.
 - **Usage chart**: this window's account over the current week or 5-hour window. A reading is saved each time usage is fetched, so the line fills in over time.

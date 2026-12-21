@@ -41,6 +41,10 @@ export interface Snapshot {
   error?: string;
   /** No stored login for this account. */
   signedOut?: boolean;
+  /** After a 429: no automatic fetch before this time (ms). */
+  retryAt?: number;
+  /** 429s in a row, for the backoff. */
+  busyCount?: number;
 }
 
 interface StoredLogin {
@@ -61,9 +65,34 @@ function readLogin(a: Account): StoredLogin | undefined {
 }
 
 class HttpError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly retryAfter?: string | null,
+  ) {
     super(`HTTP ${status}`);
   }
+}
+
+const BACKOFF_BASE_MS = 60_000;
+const BACKOFF_MAX_MS = 30 * 60_000;
+
+/**
+ * How long to wait after the n-th 429 in a row: doubling from a minute up to
+ * 30 minutes, or longer if the server's Retry-After (seconds or a date) says so.
+ */
+export function backoffMs(busyCount: number, retryAfter?: string | null, now = Date.now()): number {
+  const doubling = Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * 2 ** Math.max(0, busyCount - 1));
+  let asked = 0;
+  if (retryAfter) {
+    const secs = Number(retryAfter);
+    if (Number.isFinite(secs)) asked = secs * 1000;
+    else {
+      const t = Date.parse(retryAfter);
+      if (Number.isFinite(t)) asked = t - now;
+    }
+  }
+  // Honour the server, but not beyond a few hours if it sends something odd.
+  return Math.max(doubling, Math.min(asked, 6 * 3600_000));
 }
 
 async function get(pathname: string, token: string): Promise<any> {
@@ -76,7 +105,7 @@ async function get(pathname: string, token: string): Promise<any> {
     },
     signal: AbortSignal.timeout(15_000),
   });
-  if (!res.ok) throw new HttpError(res.status);
+  if (!res.ok) throw new HttpError(res.status, res.headers.get('retry-after'));
   return res.json();
 }
 
@@ -230,6 +259,8 @@ export class UsageService implements vscode.Disposable {
     const prev = this.cache[a.id];
     // Another window may have fetched a moment ago.
     if (!force && prev && !prev.error && Date.now() - prev.at < this.intervalMs() * 0.8) return;
+    // Backing off after a 429: focus changes, timers and other windows all wait.
+    if (!force && prev?.retryAt && Date.now() < prev.retryAt) return;
 
     let login = readLogin(a);
     if (!login) {
@@ -267,13 +298,19 @@ export class UsageService implements vscode.Disposable {
       this.put(a.id, { at: Date.now(), limits: parseLimits(usage), identity, identityAt });
     } catch (e) {
       const status = e instanceof HttpError ? e.status : 0;
+      let retryAt: number | undefined;
+      let busyCount: number | undefined;
+      if (status === 429) {
+        busyCount = (prev?.busyCount ?? 0) + 1;
+        retryAt = Date.now() + backoffMs(busyCount, (e as HttpError).retryAfter);
+      }
       const msg =
         status === 401 || status === 403
           ? 'Sign-in expired. Sign in again, or start a session with this account.'
           : status === 429
-            ? 'Usage service is busy (429). Will retry.'
+            ? `Usage service is busy (429). Retrying after ${new Date(retryAt!).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}.`
             : `Could not fetch usage: ${(e as Error).message}`;
-      this.put(a.id, { ...(prev ?? { limits: [] }), at: prev?.at ?? Date.now(), error: msg, signedOut: false });
+      this.put(a.id, { ...(prev ?? { limits: [] }), at: prev?.at ?? Date.now(), error: msg, signedOut: false, retryAt, busyCount });
     }
   }
 
